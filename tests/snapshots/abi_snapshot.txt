@@ -1,0 +1,224 @@
+# Stellar Agent Guard — public contract ABI snapshot.
+#
+# Committed baseline of the surface SDK, dashboard, and deployed
+# integrations consume: every contract entrypoint with its signature,
+# every #[contracttype] shape with its fields/variants, and every
+# contract error with its numeric code and reason symbol. Any diff to
+# this file is a potential breaking change for consumers.
+#
+# Scope:
+# - Functions: all `pub fn` entrypoints of `PolicyEngine` plus the
+#   host-invoked `__check_auth` (CustomAccountInterface), from src/lib.rs.
+# - Types: every `#[contracttype]` item in src/types.rs (policy, ledger,
+#   status, and advisory shapes) plus `RecipientLedger` in src/window.rs
+#   (a #[contracttype] in a private module, listed for completeness
+#   because it still shapes the XDR surface).
+# - Errors: every `Error` variant in src/types.rs with its discriminant
+#   (the on-chain `Error(Contract, #N)`) and its `reason()` symbol (the
+#   `auth_checked` topic and `check`/`check_detailed` block reason).
+#   Events are pinned separately by src/event_audit_tests.rs.
+# - Storage keys: every `DataKey` variant with its storage tier and
+#   ScVal XDR hex encoding (from tools/agent-tx/guard-storage-keys.json).
+#   A changed key requires an intentional snapshot update and migration note.
+#
+# Breaking-change gate: CI runs `cargo test` on every push/PR, and this
+# test fails on any drift. Review it with
+#   git diff <last-release-tag> HEAD -- tests/snapshots/abi_snapshot.txt
+#
+# To update after an intentional surface change:
+#   UPDATE_SNAPSHOTS=1 cargo test --test abi_snapshot
+# and explain the breaking change (or why it is NOT breaking) in the PR
+# body. An unexplained snapshot diff blocks the PR.
+#
+# GENERATED — do not edit by hand; regenerate with the command above.
+
+## Functions
+pub fn initialize(env: Env, admin: Address, agent_pubkey: BytesN<32>)
+pub fn set_policy(env: Env, config: PolicyConfig)
+pub fn reset_window(env: Env)
+pub fn increase_window_cap(env: Env, new_cap: i128)
+pub fn pause(env: Env)
+pub fn resume(env: Env)
+pub fn add_recipient(env: Env, recipient: Address)
+pub fn remove_recipient(env: Env, recipient: Address)
+pub fn revoke_policy(env: Env)
+pub fn rotate_agent_key(env: Env, new_pubkey: BytesN<32>)
+pub fn propose_admin_rotation(env: Env, new_admin: Address)
+pub fn confirm_admin_rotation(env: Env)
+pub fn cancel_admin_rotation(env: Env)
+pub fn heartbeat(env: Env)
+pub fn freeze(env: Env)
+pub fn self_lock(env: Env)
+pub fn refresh_deadman(env: Env)
+pub fn unfreeze(env: Env)
+pub fn policy(env: Env) -> Option<PolicyConfig>
+pub fn policy_version(env: Env) -> u32
+pub fn policy_hash(env: Env) -> BytesN<32>
+pub fn validate_policy(env: Env, config: PolicyConfig) -> ValidationOutcome
+pub fn dry_run_set_policy(env: Env, config: PolicyConfig) -> ValidationOutcome
+pub fn dms_health(env: Env) -> crate::types::DmsHealthStatus
+pub fn status(env: Env) -> Status
+pub fn status_at(env: Env, as_of: u64) -> Status
+pub fn window_consumption(env: Env) -> WindowConsumption
+pub fn check(env: Env, asset: Address, to: Address, amount: i128) -> CheckResult
+pub fn check_detailed(env: Env, asset: Address, to: Address, amount: i128) -> CheckDetail
+pub fn check_batch(env: Env, asset: Address, transfers: Vec<BatchTransfer>) -> BatchCheckResult
+fn __check_auth(env: Env, signature_payload: soroban_sdk::crypto::Hash<32>, signatures: Self::Signature, auth_contexts: soroban_sdk::Vec<Context>) -> Result<(), Error>
+
+## Contract types
+enum DmsHealthStatus
+  Ok
+  Warn
+  Expired
+enum PolicyRuleId
+  AmountSign
+  WindowRequiresWidth
+  ActiveWindowOrder
+  SelfAddressInList
+  DuplicateAddressInList
+  DuplicateRecipientCap
+  RecipientListTooLong
+  RecipientCapSign
+  RecipientAllowAndBlocked
+  ProtocolContractDuplicate
+  ProtocolFnListInvalid
+  DurationExceedsBound
+  AssetListTooLong
+  ProtocolListTooLong
+  PerTxCapExceedsWindowCap
+  AssetCapListTooLong
+  AssetCapUnknownAsset
+  DuplicateAssetCap
+  AssetProtocolOverlap
+  CapMagnitudeExceedsBound
+enum ValidationOutcome
+  Valid
+  Invalid(PolicyRuleId)
+struct WindowState
+  total: i128
+  entries: Vec<SpendEntry>
+  recipients: Vec<RecipientWindowState>
+  protocol_call_entries: Vec<ProtocolCallEntry>
+struct RecipientWindowState
+  recipient: Address
+  total: i128
+  entries: Vec<SpendEntry>
+struct SpendEntry
+  ts: u64
+  amount: i128
+struct ProtocolCallEntry
+  ts: u64
+  count: u32
+struct RecipientCap
+  recipient: Address
+  cap: i128
+struct AssetCap
+  asset: Address
+  per_tx_cap: i128
+  paused: bool
+struct PolicyConfig
+  per_tx_cap: i128
+  window_secs: u64
+  window_cap: i128
+  assets: Vec<Address>
+  protocols: Vec<ProtocolRule>
+  recipients: Vec<Address>
+  recipient_window_caps: Vec<RecipientCap>
+  blocked_recipients: Vec<Address>
+  asset_caps: Vec<AssetCap>
+  allow_any_recipient: bool
+  active_from: u64
+  active_until: u64
+  paused: bool
+  dms_grace_secs: u64
+  protocol_calls_per_window: u32
+struct ProtocolRule
+  contract: Address
+  fns: Option<Vec<Symbol>>
+  paused: bool
+struct Status
+  has_policy: bool
+  policy_revision: u64
+  admin_frozen: bool
+  heartbeat_expired: bool
+  last_heartbeat: u64
+  now: u64
+  paused: bool
+  window_remaining: Option<i128>
+  outside_active_window: bool
+  dms_grace_secs: u64
+  heartbeat_expires_at: Option<u64>
+struct WindowConsumption
+  total: i128
+  entries: u32
+enum CheckResult
+  Allowed
+  Blocked(Symbol)
+struct CheckDetail
+  result: CheckResult
+  remaining_window: Option<i128>
+  per_tx_cap: Option<i128>
+  effective_per_tx_cap: Option<i128>
+  effective_window_cap: Option<i128>
+struct BatchTransfer
+  to: Address
+  amount: i128
+struct BatchCheckResult
+  verdicts: Vec<CheckResult>
+  admissible: bool
+enum DataKey
+  Initialized
+  Admin
+  PendingAdmin
+  AgentPubkey
+  PolicyVersion
+  Policy
+  Window
+  LastHeartbeat
+  AdminFrozen
+  AutoFrozenAt
+  PolicyRevision
+struct RecipientLedger
+  recipient: Address
+  total: i128
+  entries: soroban_sdk::Vec<SpendEntry>
+
+## Errors
+1 Unauthorized unauthorized
+2 AlreadyInitialized already_initialized
+3 NotInitialized not_initialized
+4 InvalidConfig invalid_config
+5 InvalidAmount invalid_amount
+6 NoPendingAdmin no_pending_admin
+10 AdminFrozen admin_frozen
+11 HeartbeatExpired heartbeat_expired
+12 NoPolicy no_policy
+13 Paused paused
+14 OutsideActiveWindow outside_active_window
+20 AssetNotAllowed asset_not_allowed
+21 RecipientNotAllowed recipient_not_allowed
+22 PerTxCapExceeded per_tx_cap_exceeded
+23 WindowCapExceeded window_cap_exceeded
+24 ProtocolNotAllowed protocol_not_allowed
+25 FunctionNotAllowed function_not_allowed
+32 AssetFnNotAllowed asset_fn_not_allowed
+26 UnknownContract unknown_contract
+27 SelfFunctionNotAllowed self_function_not_allowed
+28 CreateContractNotAllowed create_contract_not_allowed
+29 RecipientBlocked recipient_blocked
+30 ProtocolCallRateExceeded protocol_call_rate_exceeded
+31 DecisionInvariantViolation decision_invariant_violation
+33 TooManyAuthContexts too_many_auth_contexts
+
+## Storage keys
+Initialized instance 0000001000000001000000010000000f0000000b496e697469616c697a656400
+Admin instance 0000001000000001000000010000000f0000000541646d696e000000
+PendingAdmin instance 0000001000000001000000010000000f0000000c50656e64696e6741646d696e
+AgentPubkey instance 0000001000000001000000010000000f0000000b4167656e745075626b657900
+PolicyVersion instance 0000001000000001000000010000000f0000000d506f6c69637956657273696f6e000000
+Policy persistent 0000001000000001000000010000000f00000006506f6c6963790000
+Window persistent 0000001000000001000000010000000f0000000657696e646f770000
+LastHeartbeat persistent 0000001000000001000000010000000f0000000d4c617374486561727462656174000000
+AdminFrozen persistent 0000001000000001000000010000000f0000000b41646d696e46726f7a656e00
+AutoFrozenAt persistent 0000001000000001000000010000000f0000000c4175746f46726f7a656e4174
+PolicyRevision persistent 0000001000000001000000010000000f0000000e506f6c6963795265766973696f6e0000
